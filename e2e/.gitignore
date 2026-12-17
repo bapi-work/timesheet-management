@@ -1,0 +1,8 @@
+node_modules/
+test-results/
+report/
+results.json
+videos/
+videos-full/
+*.docx
+.state/

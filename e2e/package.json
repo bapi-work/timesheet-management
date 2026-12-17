@@ -1,0 +1,11 @@
+{
+  "name": "timesheet-e2e",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1"
+  }
+}
