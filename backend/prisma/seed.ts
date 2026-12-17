@@ -74,7 +74,7 @@ async function main() {
 
   const empHash = await bcrypt.hash('Employee@123', 12);
 
-  await prisma.user.upsert({
+  const employee = await prisma.user.upsert({
     where: { email: 'john.doe@acme.com' },
     update: {},
     create: {
@@ -92,7 +92,7 @@ async function main() {
     },
   });
 
-  await prisma.project.upsert({
+  const internalProject = await prisma.project.upsert({
     where: { organizationId_code: { organizationId: org.id, code: 'PROJ-001' } },
     update: {},
     create: {
@@ -105,7 +105,7 @@ async function main() {
     },
   });
 
-  await prisma.project.upsert({
+  const portalProject = await prisma.project.upsert({
     where: { organizationId_code: { organizationId: org.id, code: 'PROJ-002' } },
     update: {},
     create: {
@@ -119,11 +119,31 @@ async function main() {
     },
   });
 
+  // Without membership and tasks the demo employee has nothing to log time against
+  const projectTasks: [typeof internalProject, string[]][] = [
+    [internalProject, ['Meetings', 'Administration', 'Training']],
+    [portalProject, ['Frontend Development', 'Backend Development', 'Testing']],
+  ];
+  for (const [project, taskNames] of projectTasks) {
+    await prisma.projectMember.upsert({
+      where: { projectId_userId: { projectId: project.id, userId: employee.id } },
+      update: {},
+      create: { projectId: project.id, userId: employee.id, role: 'MEMBER' },
+    });
+    for (const name of taskNames) {
+      const exists = await prisma.task.findFirst({ where: { projectId: project.id, name } });
+      if (!exists) await prisma.task.create({ data: { projectId: project.id, name, isBillable: project.billable } });
+    }
+  }
+
   const currentYear = new Date().getFullYear();
+  // Thanksgiving is the fourth Thursday of November
+  const nov1 = new Date(`${currentYear}-11-01`);
+  const thanksgivingDay = 1 + ((4 - nov1.getUTCDay() + 7) % 7) + 21;
   const holidays = [
     { name: "New Year's Day", date: new Date(`${currentYear}-01-01`) },
     { name: 'Independence Day', date: new Date(`${currentYear}-07-04`) },
-    { name: 'Thanksgiving', date: new Date(`${currentYear}-11-28`) },
+    { name: 'Thanksgiving', date: new Date(`${currentYear}-11-${thanksgivingDay}`) },
     { name: 'Christmas Day', date: new Date(`${currentYear}-12-25`) },
   ];
 

@@ -49,7 +49,7 @@ function AddMemberModal({ projectId, existingMemberIds, onClose }: { projectId: 
       <div className="bg-white rounded-xl shadow-xl w-full max-w-md">
         <div className="flex items-center justify-between p-4 border-b">
           <h3 className="font-semibold text-gray-900">Add Team Member</h3>
-          <button onClick={onClose}><XMarkIcon className="h-5 w-5 text-gray-400" /></button>
+          <button onClick={onClose} aria-label="Close" title="Close"><XMarkIcon className="h-5 w-5 text-gray-400" aria-hidden="true" /></button>
         </div>
         <div className="p-4 space-y-3">
           <div>
@@ -135,7 +135,7 @@ function ProjectEditModal({ project, onClose }: { project: Record<string, unknow
       <div className="bg-white rounded-xl shadow-xl w-full max-w-lg">
         <div className="flex items-center justify-between p-4 border-b">
           <h3 className="font-semibold text-gray-900">Edit Project</h3>
-          <button onClick={onClose}><XMarkIcon className="h-5 w-5 text-gray-400" /></button>
+          <button onClick={onClose} aria-label="Close" title="Close"><XMarkIcon className="h-5 w-5 text-gray-400" aria-hidden="true" /></button>
         </div>
         <form onSubmit={handleSubmit(d => mutation.mutate(d))} className="p-4 space-y-4">
           <div className="grid grid-cols-2 gap-3">
@@ -251,7 +251,7 @@ function TaskFormModal({ projectId, task, onClose }: { projectId: string; task?:
       <div className="bg-white rounded-xl shadow-xl w-full max-w-md">
         <div className="flex items-center justify-between p-4 border-b">
           <h3 className="font-semibold text-gray-900">{task ? 'Edit Task' : 'New Task'}</h3>
-          <button onClick={onClose}><XMarkIcon className="h-5 w-5 text-gray-400" /></button>
+          <button onClick={onClose} aria-label="Close" title="Close"><XMarkIcon className="h-5 w-5 text-gray-400" aria-hidden="true" /></button>
         </div>
         <form onSubmit={handleSubmit(d => mutation.mutate(d))} className="p-4 space-y-3">
           <div>
@@ -317,7 +317,7 @@ function AddTeamModal({ projectId, existingMemberIds, onClose }: { projectId: st
       <div className="bg-white rounded-xl shadow-xl w-full max-w-md">
         <div className="flex items-center justify-between p-4 border-b">
           <h3 className="font-semibold text-gray-900">Add Entire Team</h3>
-          <button onClick={onClose}><XMarkIcon className="h-5 w-5 text-gray-400" /></button>
+          <button onClick={onClose} aria-label="Close" title="Close"><XMarkIcon className="h-5 w-5 text-gray-400" aria-hidden="true" /></button>
         </div>
         <div className="p-4 space-y-3">
           <div>
@@ -618,14 +618,13 @@ export default function ProjectDetailPage() {
                 <span className={task.isBillable ? 'badge-green' : 'badge-gray'}>{task.isBillable ? 'Billable' : 'Internal'}</span>
                 {isManager && (
                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button onClick={() => setTaskModal({ open: true, task })} className="p-1 rounded text-gray-400 hover:text-primary-600 hover:bg-primary-50">
-                      <PencilIcon className="h-3.5 w-3.5" />
+                    <button onClick={() => setTaskModal({ open: true, task })} className="p-1 rounded text-gray-400 hover:text-primary-600 hover:bg-primary-50" aria-label="Edit task" title="Edit task">
+                      <PencilIcon className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                     <button
                       onClick={() => { if (confirm(`Delete task "${task.name}"?`)) deleteTask.mutate(task.id); }}
-                      className="p-1 rounded text-gray-400 hover:text-red-600 hover:bg-red-50"
-                    >
-                      <TrashIcon className="h-3.5 w-3.5" />
+                      className="p-1 rounded text-gray-400 hover:text-red-600 hover:bg-red-50" aria-label="Delete task" title="Delete task">
+                      <TrashIcon className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 )}

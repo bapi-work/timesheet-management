@@ -150,7 +150,7 @@ export default function InvoicesPage() {
             <div className="grid grid-cols-3 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">{t('invoices.client')} *</label>
-                <select {...register('clientId')} className="input-field w-full">
+                <select {...register('clientId')} className="input w-full">
                   <option value="">Select client</option>
                   {(Array.isArray(clientList) ? clientList : []).map((c: { id: string; name: string }) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
@@ -160,12 +160,12 @@ export default function InvoicesPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">{t('invoices.dueDate')} *</label>
-                <input type="date" {...register('dueDate')} className="input-field w-full" />
+                <input type="date" {...register('dueDate')} className="input w-full" />
                 {errors.dueDate && <p className="text-red-500 text-xs mt-1">{errors.dueDate.message}</p>}
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">{t('common.currency')}</label>
-                <select {...register('currency')} className="input-field w-full">
+                <select {...register('currency')} className="input w-full">
                   {['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'SGD'].map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
@@ -194,21 +194,21 @@ export default function InvoicesPage() {
                     {fields.map((field, i) => (
                       <tr key={field.id}>
                         <td className="px-2 py-1">
-                          <input {...register(`items.${i}.description`)} className="input-field w-full text-sm" placeholder="Item description" />
+                          <input {...register(`items.${i}.description`)} className="input w-full text-sm" placeholder="Item description" />
                         </td>
                         <td className="px-2 py-1">
-                          <input type="number" step="0.5" {...register(`items.${i}.quantity`, { valueAsNumber: true })} className="input-field w-full text-sm text-center" />
+                          <input type="number" step="0.5" {...register(`items.${i}.quantity`, { valueAsNumber: true })} className="input w-full text-sm text-center" />
                         </td>
                         <td className="px-2 py-1">
-                          <input type="number" step="0.01" {...register(`items.${i}.unitPrice`, { valueAsNumber: true })} className="input-field w-full text-sm text-right" />
+                          <input type="number" step="0.01" {...register(`items.${i}.unitPrice`, { valueAsNumber: true })} className="input w-full text-sm text-right" />
                         </td>
                         <td className="px-3 py-1 text-right font-medium text-gray-700">
                           ${((items[i]?.quantity || 0) * (items[i]?.unitPrice || 0)).toFixed(2)}
                         </td>
                         <td className="px-2 py-1">
                           {fields.length > 1 && (
-                            <button type="button" onClick={() => remove(i)} className="text-red-400 hover:text-red-600">
-                              <TrashIcon className="h-4 w-4" />
+                            <button type="button" onClick={() => remove(i)} className="text-red-400 hover:text-red-600" aria-label="Remove line item" title="Remove line item">
+                              <TrashIcon className="h-4 w-4" aria-hidden="true" />
                             </button>
                           )}
                         </td>
@@ -229,11 +229,11 @@ export default function InvoicesPage() {
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-gray-600">Discount</span>
-                  <input type="number" step="0.01" {...register('discount', { valueAsNumber: true })} className="input-field w-24 text-right text-sm" placeholder="0.00" />
+                  <input type="number" step="0.01" {...register('discount', { valueAsNumber: true })} className="input w-24 text-right text-sm" placeholder="0.00" />
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-gray-600">Tax Rate (%)</span>
-                  <input type="number" step="0.5" {...register('taxRate', { valueAsNumber: true })} className="input-field w-24 text-right text-sm" placeholder="0" />
+                  <input type="number" step="0.5" {...register('taxRate', { valueAsNumber: true })} className="input w-24 text-right text-sm" placeholder="0" />
                 </div>
                 {taxRate > 0 && (
                   <div className="flex justify-between text-gray-600">
@@ -251,11 +251,11 @@ export default function InvoicesPage() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">{t('invoices.terms')}</label>
-                <input type="text" {...register('terms')} className="input-field w-full" placeholder="e.g. Net 30" />
+                <input type="text" {...register('terms')} className="input w-full" placeholder="e.g. Net 30" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">{t('common.notes')}</label>
-                <input type="text" {...register('notes')} className="input-field w-full" />
+                <input type="text" {...register('notes')} className="input w-full" />
               </div>
             </div>
 
@@ -347,8 +347,8 @@ export default function InvoicesPage() {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b">
               <h2 className="text-xl font-bold">Invoice {(viewInvoice as { invoiceNumber: string }).invoiceNumber}</h2>
-              <button onClick={() => setViewInvoice(null)} className="p-2 hover:bg-gray-100 rounded-lg">
-                <XMarkIcon className="h-5 w-5" />
+              <button onClick={() => setViewInvoice(null)} className="p-2 hover:bg-gray-100 rounded-lg" aria-label="Close" title="Close">
+                <XMarkIcon className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
             <div className="p-6 space-y-4">

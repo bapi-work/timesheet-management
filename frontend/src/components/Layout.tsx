@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { Suspense, useEffect, useState } from 'react';
+import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/auth.store';
 import { useQuery } from '@tanstack/react-query';
 import api from '../lib/api';
@@ -106,6 +106,9 @@ export default function Layout() {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { pathname } = useLocation();
+  // On small screens the menu covers the page: close it once the user has picked a page
+  useEffect(() => { setSidebarOpen(false); }, [pathname]);
   const { branding } = useBranding();
 
   const isManager = hasRole(user?.role, MANAGEMENT_ROLES);
@@ -225,8 +228,8 @@ export default function Layout() {
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="fixed inset-0 bg-gray-900/50" onClick={() => setSidebarOpen(false)} />
           <aside className="fixed inset-y-0 left-0 w-64 shadow-xl">
-            <button onClick={() => setSidebarOpen(false)} className="absolute top-4 right-4 p-1 rounded text-gray-500 hover:bg-gray-100 z-10">
-              <XMarkIcon className="h-5 w-5" />
+            <button onClick={() => setSidebarOpen(false)} className="absolute top-4 right-4 p-1 rounded text-gray-500 hover:bg-gray-100 z-10" aria-label="Close" title="Close">
+              <XMarkIcon className="h-5 w-5" aria-hidden="true" />
             </button>
             <Sidebar />
           </aside>
@@ -237,8 +240,8 @@ export default function Layout() {
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top Bar */}
         <header className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between flex-shrink-0">
-          <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100">
-            <Bars3Icon className="h-5 w-5" />
+          <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100" aria-label="Open menu" title="Open menu">
+            <Bars3Icon className="h-5 w-5" aria-hidden="true" />
           </button>
           <div className="flex-1" />
           <div className="flex items-center gap-2">
@@ -258,8 +261,17 @@ export default function Layout() {
         </header>
 
         {/* Page */}
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
-          <Outlet />
+        <main className="flex-1 overflow-y-auto p-4 pb-24 lg:p-6 lg:pb-24">
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center py-24" role="status" aria-live="polite">
+                <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary-600 border-t-transparent" />
+                <span className="sr-only">Loading…</span>
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 

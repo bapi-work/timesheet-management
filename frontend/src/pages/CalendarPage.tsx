@@ -182,8 +182,8 @@ export default function CalendarPage() {
       {/* Calendar navigation */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <button onClick={prevMonth} className="p-2 rounded-lg hover:bg-gray-100 text-gray-600">
-            <ChevronLeftIcon className="h-5 w-5" />
+          <button onClick={prevMonth} className="p-2 rounded-lg hover:bg-gray-100 text-gray-600" aria-label="Previous month" title="Previous month">
+            <ChevronLeftIcon className="h-5 w-5" aria-hidden="true" />
           </button>
           <div className="flex items-center gap-4">
             <h2 className="text-lg font-semibold text-gray-900">
@@ -195,8 +195,8 @@ export default function CalendarPage() {
               {t('calendar.today')}
             </button>
           </div>
-          <button onClick={nextMonth} className="p-2 rounded-lg hover:bg-gray-100 text-gray-600">
-            <ChevronRightIcon className="h-5 w-5" />
+          <button onClick={nextMonth} className="p-2 rounded-lg hover:bg-gray-100 text-gray-600" aria-label="Next month" title="Next month">
+            <ChevronRightIcon className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -278,8 +278,8 @@ export default function CalendarPage() {
               <h3 className="font-semibold text-gray-900">
                 Hours on {format(new Date(selectedDayPopup.date + 'T00:00:00'), 'MMM d, yyyy')}
               </h3>
-              <button onClick={() => setSelectedDayPopup(null)} className="text-gray-400 hover:text-gray-600">
-                <XMarkIcon className="h-5 w-5" />
+              <button onClick={() => setSelectedDayPopup(null)} className="text-gray-400 hover:text-gray-600" aria-label="Close" title="Close">
+                <XMarkIcon className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
             <div className="divide-y divide-gray-100">

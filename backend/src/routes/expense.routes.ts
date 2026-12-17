@@ -181,6 +181,10 @@ router.put('/:id', async (req: AuthRequest, res: Response, next: NextFunction) =
     if (!existing) throw new AppError('Expense not found', 404);
     if (existing.userId !== req.user!.userId) throw new AppError('Not authorised', 403);
     if (!['DRAFT', 'REJECTED'].includes(existing.status)) throw new AppError('Cannot edit a submitted expense', 400);
+    // Editing a rejected expense reopens it as a draft so it can be corrected and submitted again
+    const reopen = existing.status === 'REJECTED'
+      ? { status: 'DRAFT' as const, rejectionReason: null, approvedById: null, approvedAt: null }
+      : {};
 
     const data = updateSchema.parse(req.body);
     await assertProjectInOrg(data.projectId, req.user!.organizationId);
@@ -195,6 +199,7 @@ router.put('/:id', async (req: AuthRequest, res: Response, next: NextFunction) =
         ...(data.description && { description: data.description }),
         ...(data.receiptUrl !== undefined && { receiptUrl: data.receiptUrl || null }),
         ...(data.notes !== undefined && { notes: data.notes || null }),
+        ...reopen,
       },
       include: {
         user: { select: { id: true, firstName: true, lastName: true } },
@@ -233,7 +238,7 @@ router.post('/:id/approve', authorize(...ADMIN_ROLES, ...MANAGER_ROLES), async (
 
     const updated = await prisma.expense.update({
       where: { id: req.params.id },
-      data: { status: 'APPROVED', approvedById: req.user!.userId, approvedAt: new Date() },
+      data: { status: 'APPROVED', approvedById: req.user!.userId, approvedAt: new Date(), rejectionReason: null },
     });
     res.json(updated);
   } catch (err) {
@@ -244,12 +249,15 @@ router.post('/:id/approve', authorize(...ADMIN_ROLES, ...MANAGER_ROLES), async (
 // POST /api/expenses/:id/reject
 router.post('/:id/reject', authorize(...ADMIN_ROLES, ...MANAGER_ROLES), async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+    if (!reason) throw new AppError('A reason is required to reject an expense', 400);
+    if (reason.length > 1000) throw new AppError('Reason must be 1000 characters or fewer', 400);
     const expense = await loadReviewableExpense(req.params.id, req.user!);
     if (expense.status !== 'SUBMITTED') throw new AppError('Expense must be in SUBMITTED status', 400);
 
     const updated = await prisma.expense.update({
       where: { id: req.params.id },
-      data: { status: 'REJECTED', approvedById: req.user!.userId, approvedAt: new Date() },
+      data: { status: 'REJECTED', approvedById: req.user!.userId, approvedAt: new Date(), rejectionReason: reason },
     });
     res.json(updated);
   } catch (err) {

@@ -124,8 +124,8 @@ export default function TimesheetListPage() {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg mx-4 p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-gray-900">Upload Timesheet</h2>
-              <button onClick={() => setShowUpload(false)} className="text-gray-400 hover:text-gray-600">
-                <XMarkIcon className="h-5 w-5" />
+              <button onClick={() => setShowUpload(false)} className="text-gray-400 hover:text-gray-600" aria-label="Close" title="Close">
+                <XMarkIcon className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 

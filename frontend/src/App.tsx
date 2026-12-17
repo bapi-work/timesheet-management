@@ -1,34 +1,37 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './store/auth.store';
 import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
-import DashboardPage from './pages/DashboardPage';
-import TimesheetPage from './pages/TimesheetPage';
-import TimesheetListPage from './pages/TimesheetListPage';
-import ApprovalsPage from './pages/ApprovalsPage';
-import ProjectsPage from './pages/ProjectsPage';
-import ProjectDetailPage from './pages/ProjectDetailPage';
-import ClientsPage from './pages/ClientsPage';
-import ClientDetailPage from './pages/ClientDetailPage';
-import EmployeesPage from './pages/EmployeesPage';
-import EmployeeDetailPage from './pages/EmployeeDetailPage';
-import AttendancePage from './pages/AttendancePage';
-import LeavePage from './pages/LeavePage';
-import ReportsPage from './pages/ReportsPage';
-import AnalyticsPage from './pages/AnalyticsPage';
-import PayrollPage from './pages/PayrollPage';
-import NotificationsPage from './pages/NotificationsPage';
-import AdminPage from './pages/AdminPage';
-import ProfilePage from './pages/ProfilePage';
 import NotFoundPage from './pages/NotFoundPage';
-import CalendarPage from './pages/CalendarPage';
-import ExpensesPage from './pages/ExpensesPage';
-import InvoicesPage from './pages/InvoicesPage';
-import BackupPage from './pages/BackupPage';
-import TeamsPage from './pages/TeamsPage';
-import DepartmentsPage from './pages/DepartmentsPage';
 import { SYSTEM_ADMIN_ROLES, ADMIN_ROLES, ANALYTICS_ROLES, MANAGEMENT_ROLES, SENIOR_MANAGER_ROLES, PAYROLL_ROLES, hasRole } from './lib/roles';
+
+// Pages load on first visit, so signing in doesn't download every screen up front
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const TimesheetPage = lazy(() => import('./pages/TimesheetPage'));
+const TimesheetListPage = lazy(() => import('./pages/TimesheetListPage'));
+const ApprovalsPage = lazy(() => import('./pages/ApprovalsPage'));
+const ProjectsPage = lazy(() => import('./pages/ProjectsPage'));
+const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage'));
+const ClientsPage = lazy(() => import('./pages/ClientsPage'));
+const ClientDetailPage = lazy(() => import('./pages/ClientDetailPage'));
+const EmployeesPage = lazy(() => import('./pages/EmployeesPage'));
+const EmployeeDetailPage = lazy(() => import('./pages/EmployeeDetailPage'));
+const AttendancePage = lazy(() => import('./pages/AttendancePage'));
+const LeavePage = lazy(() => import('./pages/LeavePage'));
+const ReportsPage = lazy(() => import('./pages/ReportsPage'));
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
+const PayrollPage = lazy(() => import('./pages/PayrollPage'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const CalendarPage = lazy(() => import('./pages/CalendarPage'));
+const ExpensesPage = lazy(() => import('./pages/ExpensesPage'));
+const InvoicesPage = lazy(() => import('./pages/InvoicesPage'));
+const BackupPage = lazy(() => import('./pages/BackupPage'));
+const TeamsPage = lazy(() => import('./pages/TeamsPage'));
+const DepartmentsPage = lazy(() => import('./pages/DepartmentsPage'));
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const isAuthenticated = useAuthStore(s => s.isAuthenticated);
@@ -85,9 +88,19 @@ function PayrollRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function PageLoading() {
+  return (
+    <div className="flex items-center justify-center py-24" role="status" aria-live="polite">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary-600 border-t-transparent" />
+      <span className="sr-only">Loading…</span>
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
+      <Suspense fallback={<PageLoading />}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/change-password" element={<ChangePasswordRoute />} />
@@ -121,6 +134,7 @@ export default function App() {
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

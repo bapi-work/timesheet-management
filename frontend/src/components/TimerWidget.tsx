@@ -165,13 +165,13 @@ export default function TimerWidget() {
             value={description}
             onChange={e => setDescription(e.target.value)}
             placeholder={t('timer.addDescription')}
-            className="input-field w-full text-sm"
+            className="input w-full text-sm"
             onKeyDown={e => { if (e.key === 'Enter') startMutation.mutate(); }}
           />
           <select
             value={projectId}
             onChange={e => setProjectId(e.target.value)}
-            className="input-field w-full text-sm"
+            className="input w-full text-sm"
           >
             <option value="">{t('timer.selectProject')}</option>
             {projectList.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}

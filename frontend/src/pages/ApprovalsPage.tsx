@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import api from '../lib/api';
@@ -11,6 +11,7 @@ type Tab = 'days' | 'weeks' | 'history';
 export default function ApprovalsPage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>('days');
+  const [tabChosen, setTabChosen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [rejectTarget, setRejectTarget] = useState<{ id: string; type: 'day' | 'week' } | null>(null);
   const [comment, setComment] = useState('');
@@ -111,6 +112,12 @@ export default function ApprovalsPage() {
   const dayCount = dayPending.length;
   const weekCount = weekPending.length;
 
+  // Open on the tab that has work waiting, until the user picks one themselves
+  useEffect(() => {
+    if (tabChosen || dayLoading || weekLoading) return;
+    if (dayCount === 0 && weekCount > 0) setTab('weeks');
+  }, [tabChosen, dayLoading, weekLoading, dayCount, weekCount]);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -130,7 +137,7 @@ export default function ApprovalsPage() {
         {(['days', 'weeks', 'history'] as Tab[]).map(t => (
           <button
             key={t}
-            onClick={() => setTab(t)}
+            onClick={() => { setTab(t); setTabChosen(true); }}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors capitalize ${tab === t ? 'border-primary-600 text-primary-700' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
           >
             {t === 'days' ? 'Day Submissions' : t === 'weeks' ? 'Week Submissions' : 'History'}

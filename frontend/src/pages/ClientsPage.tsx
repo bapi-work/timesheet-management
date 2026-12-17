@@ -92,7 +92,7 @@ function ClientModal({ client, onClose }: { client?: Client; onClose: () => void
       <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between p-6 border-b sticky top-0 bg-white z-10">
           <h2 className="text-lg font-semibold text-gray-900">{isEdit ? 'Edit Client' : 'New Client'}</h2>
-          <button onClick={onClose} className="p-2 rounded-lg text-gray-400 hover:bg-gray-100"><XMarkIcon className="h-5 w-5" /></button>
+          <button onClick={onClose} className="p-2 rounded-lg text-gray-400 hover:bg-gray-100" aria-label="Close" title="Close"><XMarkIcon className="h-5 w-5" aria-hidden="true" /></button>
         </div>
 
         <form onSubmit={handleSubmit(d => mutation.mutate(d))} className="p-6 space-y-6">
@@ -338,18 +338,16 @@ export default function ClientsPage() {
                         </button>
                         <button
                           onClick={() => { setEditClient(client); setShowModal(true); }}
-                          className="p-1.5 rounded text-gray-400 hover:bg-gray-100 hover:text-primary-600"
-                        >
-                          <PencilIcon className="h-4 w-4" />
+                          className="p-1.5 rounded text-gray-400 hover:bg-gray-100 hover:text-primary-600" aria-label="Edit client" title="Edit client">
+                          <PencilIcon className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </>
                     )}
                     {canDeleteClients && (client._count?.projects || 0) === 0 && (
                     <button
                       onClick={() => { if (confirm(`Delete client "${client.name}"?`)) deleteMutation.mutate(client.id); }}
-                      className="p-1.5 rounded text-gray-400 hover:bg-red-50 hover:text-red-600"
-                    >
-                      <TrashIcon className="h-4 w-4" />
+                      className="p-1.5 rounded text-gray-400 hover:bg-red-50 hover:text-red-600" aria-label="Delete client" title="Delete client">
+                      <TrashIcon className="h-4 w-4" aria-hidden="true" />
                     </button>
                     )}
                   </div>

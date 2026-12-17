@@ -104,9 +104,12 @@ export default function LeavePage() {
   const myRequests = (allVisibleRequests as Record<string, unknown>[]).filter(r => r.userId === user?.id);
   const teamRequests = allVisibleRequests as Record<string, unknown>[];
 
+  // Holidays are listed one year at a time; HR often sets up next year's in advance
+  const currentYear = new Date().getFullYear();
+  const [holidayYear, setHolidayYear] = useState(currentYear);
   const { data: holidays = [] } = useQuery({
-    queryKey: ['leave', 'holidays'],
-    queryFn: () => api.get('/leave/holidays').then(r => r.data),
+    queryKey: ['leave', 'holidays', holidayYear],
+    queryFn: () => api.get('/leave/holidays', { params: { year: holidayYear } }).then(r => r.data),
   });
 
   const { data: allBalances = [] } = useQuery({
@@ -184,7 +187,15 @@ export default function LeavePage() {
 
   const createHolidayMutation = useMutation({
     mutationFn: (data: Record<string, unknown>) => api.post('/leave/holidays', data),
-    onSuccess: () => { toast.success('Holiday added'); qc.invalidateQueries({ queryKey: ['leave', 'holidays'] }); setShowHolidayModal(false); resetHoliday(); },
+    onSuccess: (_r, data) => {
+      toast.success('Holiday added');
+      // Show the year the new holiday is in, so it doesn't seem to vanish
+      const year = Number(String(data.date || '').slice(0, 4));
+      if (year) setHolidayYear(year);
+      qc.invalidateQueries({ queryKey: ['leave', 'holidays'] });
+      setShowHolidayModal(false);
+      resetHoliday();
+    },
     onError: (e: unknown) => toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed'),
   });
 
@@ -632,8 +643,7 @@ export default function LeavePage() {
                                               >Edit</button>
                                               <button
                                                 onClick={() => { if (window.confirm('Delete this balance record?')) deleteBalanceMutation.mutate(b!.id as string); }}
-                                                className="p-1.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50"
-                                              ><TrashIcon className="h-3.5 w-3.5" /></button>
+                                                className="p-1.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50" aria-label="Delete balance" title="Delete balance"><TrashIcon className="h-3.5 w-3.5" aria-hidden="true" /></button>
                                             </>
                                           ) : (
                                             <button
@@ -662,9 +672,19 @@ export default function LeavePage() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold text-gray-900">Public Holidays</h2>
-              <button onClick={() => setShowHolidayModal(true)} className="btn-primary btn-sm">
-                <PlusIcon className="h-4 w-4" /> Add Holiday
-              </button>
+              <div className="flex items-center gap-2">
+                <select
+                  value={holidayYear}
+                  onChange={e => setHolidayYear(Number(e.target.value))}
+                  className="input w-auto py-1.5 text-sm"
+                  aria-label="Holiday year"
+                >
+                  {[currentYear - 1, currentYear, currentYear + 1, currentYear + 2].map(y => <option key={y} value={y}>{y}</option>)}
+                </select>
+                <button onClick={() => setShowHolidayModal(true)} className="btn-primary btn-sm">
+                  <PlusIcon className="h-4 w-4" /> Add Holiday
+                </button>
+              </div>
             </div>
             <div className="card p-0 overflow-hidden">
               {(holidays as Record<string, unknown>[]).length === 0 && (
@@ -680,8 +700,8 @@ export default function LeavePage() {
                     <p className="text-sm font-medium text-gray-900">{h.name as string}</p>
                     {!!(h.isOptional) && <span className="badge-yellow text-xs">Optional</span>}
                   </div>
-                  <button onClick={() => { if (confirm(`Remove "${h.name}"?`)) deleteHolidayMutation.mutate(h.id as string); }} className="p-1.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50">
-                    <TrashIcon className="h-4 w-4" />
+                  <button onClick={() => { if (confirm(`Remove "${h.name}"?`)) deleteHolidayMutation.mutate(h.id as string); }} className="p-1.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50" aria-label="Delete holiday" title="Delete holiday">
+                    <TrashIcon className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
               ))}

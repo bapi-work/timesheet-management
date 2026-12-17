@@ -92,12 +92,12 @@ function ExpenseForm({ onClose, initialValues, projects, isEdit }: ExpenseFormPr
     <div className="bg-white rounded-xl border border-gray-200 p-6">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-semibold text-gray-900">{isEdit ? 'Edit Expense' : 'Add Expense'}</h2>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><XMarkIcon className="h-5 w-5" /></button>
+        <button onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label="Close" title="Close"><XMarkIcon className="h-5 w-5" aria-hidden="true" /></button>
       </div>
       <form onSubmit={handleSubmit(d => mutation.mutate(d))} className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Category *</label>
-          <select {...register('category')} className="input-field w-full">
+          <select {...register('category')} className="input w-full">
             <option value="">Select category</option>
             {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
@@ -105,35 +105,35 @@ function ExpenseForm({ onClose, initialValues, projects, isEdit }: ExpenseFormPr
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Amount *</label>
-          <input type="number" step="0.01" {...register('amount', { valueAsNumber: true })} className="input-field w-full" placeholder="0.00" />
+          <input type="number" step="0.01" {...register('amount', { valueAsNumber: true })} className="input w-full" placeholder="0.00" />
           {errors.amount && <p className="text-red-500 text-xs mt-1">{errors.amount.message}</p>}
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Currency</label>
-          <select {...register('currency')} className="input-field w-full">
+          <select {...register('currency')} className="input w-full">
             {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Date *</label>
-          <input type="date" {...register('date')} className="input-field w-full" />
+          <input type="date" {...register('date')} className="input w-full" />
           {errors.date && <p className="text-red-500 text-xs mt-1">{errors.date.message}</p>}
         </div>
         <div className="col-span-2">
           <label className="block text-sm font-medium text-gray-700 mb-1">Description *</label>
-          <input type="text" {...register('description')} className="input-field w-full" placeholder="What was this expense for?" />
+          <input type="text" {...register('description')} className="input w-full" placeholder="What was this expense for?" />
           {errors.description && <p className="text-red-500 text-xs mt-1">{errors.description.message}</p>}
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Project <span className="text-gray-400 font-normal">(optional)</span></label>
-          <select {...register('projectId')} className="input-field w-full">
+          <select {...register('projectId')} className="input w-full">
             <option value="">No project</option>
             {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Notes <span className="text-gray-400 font-normal">(optional)</span></label>
-          <input type="text" {...register('notes')} className="input-field w-full" placeholder="Additional notes" />
+          <input type="text" {...register('notes')} className="input w-full" placeholder="Additional notes" />
         </div>
 
         {/* Supporting document */}
@@ -159,8 +159,8 @@ function ExpenseForm({ onClose, initialValues, projects, isEdit }: ExpenseFormPr
             {selectedFile && (
               <span className="text-sm text-gray-600 flex items-center gap-1">
                 <PaperClipIcon className="h-3.5 w-3.5" /> {selectedFile.name}
-                <button type="button" onClick={() => setSelectedFile(null)} className="ml-1 text-red-400 hover:text-red-600">
-                  <XMarkIcon className="h-3.5 w-3.5" />
+                <button type="button" onClick={() => setSelectedFile(null)} className="ml-1 text-red-400 hover:text-red-600" aria-label="Remove file" title="Remove file">
+                  <XMarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </span>
             )}
@@ -195,6 +195,8 @@ export default function ExpensesPage() {
   const [showForm, setShowForm] = useState(false);
   const [editingExpense, setEditingExpense] = useState<(FormValues & { id: string; receiptUrl?: string }) | null>(null);
   const [statusFilter, setStatusFilter] = useState('');
+  const [rejectTarget, setRejectTarget] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
 
   const { data, isLoading } = useQuery({
     queryKey: ['expenses', statusFilter],
@@ -217,8 +219,14 @@ export default function ExpensesPage() {
   });
 
   const rejectMutation = useMutation({
-    mutationFn: (id: string) => api.post(`/expenses/${id}/reject`).then(r => r.data),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['expenses'] }); toast.success('Expense rejected'); },
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => api.post(`/expenses/${id}/reject`, { reason }).then(r => r.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['expenses'] });
+      toast.success('Expense rejected');
+      setRejectTarget(null);
+      setRejectReason('');
+    },
+    onError: (e: unknown) => toast.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to reject expense'),
   });
 
   const reimburseMutation = useMutation({
@@ -234,9 +242,19 @@ export default function ExpensesPage() {
   const expenses = data?.expenses || [];
   const projectList = projects?.projects || projects || [];
 
-  const total = expenses.reduce((s: number, e: { amount: number }) => s + e.amount, 0);
+  // Amounts in different currencies can't be added together: total each currency separately
+  type Money = { amount: number; currency: string; status: string };
+  const totalsByCurrency = (items: Money[]) => {
+    const totals = new Map<string, number>();
+    for (const e of items) totals.set(e.currency || 'USD', (totals.get(e.currency || 'USD') || 0) + e.amount);
+    return [...totals.entries()].sort(([a], [b]) => a.localeCompare(b));
+  };
+  const total = totalsByCurrency(expenses as Money[]);
   const pending = expenses.filter((e: { status: string }) => e.status === 'SUBMITTED').length;
-  const reimbursed = expenses.filter((e: { status: string }) => e.status === 'REIMBURSED').reduce((s: number, e: { amount: number }) => s + e.amount, 0);
+  const reimbursed = totalsByCurrency((expenses as Money[]).filter(e => e.status === 'REIMBURSED'));
+  const formatTotals = (totals: [string, number][]) => totals.length === 0
+    ? ['0.00']
+    : totals.map(([cur, amt]) => `${cur} ${amt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 
   return (
     <div className="space-y-6">
@@ -252,7 +270,7 @@ export default function ExpensesPage() {
       <div className="grid grid-cols-3 gap-4">
         <div className="bg-white rounded-xl border border-gray-200 p-4">
           <p className="text-sm text-gray-500">Total Expenses</p>
-          <p className="text-2xl font-bold text-gray-900">MYR {total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+          {formatTotals(total).map(line => <p key={line} className="text-2xl font-bold text-gray-900">{line}</p>)}
         </div>
         <div className="bg-white rounded-xl border border-gray-200 p-4">
           <p className="text-sm text-gray-500">Pending Approval</p>
@@ -260,7 +278,7 @@ export default function ExpensesPage() {
         </div>
         <div className="bg-white rounded-xl border border-gray-200 p-4">
           <p className="text-sm text-gray-500">Reimbursed</p>
-          <p className="text-2xl font-bold text-green-600">MYR {reimbursed.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+          {formatTotals(reimbursed).map(line => <p key={line} className="text-2xl font-bold text-green-600">{line}</p>)}
         </div>
       </div>
 
@@ -317,7 +335,7 @@ export default function ExpensesPage() {
             <tbody className="divide-y divide-gray-100">
               {expenses.map((e: {
                 id: string; date: string; category: string; description: string; amount: number; currency: string;
-                status: string; receiptUrl?: string; notes?: string; projectId?: string;
+                status: string; receiptUrl?: string; notes?: string; projectId?: string; rejectionReason?: string | null; userId?: string;
                 user: { firstName: string; lastName: string };
               }) => (
                 <tr key={e.id} className="hover:bg-gray-50">
@@ -339,6 +357,9 @@ export default function ExpensesPage() {
                     <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', STATUS_COLORS[e.status])}>
                       {e.status}
                     </span>
+                    {e.status === 'REJECTED' && e.rejectionReason && (
+                      <p className="text-xs text-red-600 italic mt-1 max-w-[16rem] break-words">"{e.rejectionReason}"</p>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex gap-1 flex-wrap">
@@ -348,7 +369,7 @@ export default function ExpensesPage() {
                           <PaperClipIcon className="h-3 w-3" /> View
                         </button>
                       )}
-                      {e.status === 'DRAFT' && (
+                      {(e.status === 'DRAFT' || (e.status === 'REJECTED' && e.userId === user?.id)) && (
                         <button
                           onClick={() => {
                             setEditingExpense({
@@ -367,7 +388,7 @@ export default function ExpensesPage() {
                           }}
                           className="text-xs text-gray-600 hover:underline flex items-center gap-0.5"
                         >
-                          <PencilIcon className="h-3 w-3" /> Edit
+                          <PencilIcon className="h-3 w-3" /> {e.status === 'REJECTED' ? 'Edit & Resubmit' : 'Edit'}
                         </button>
                       )}
                       {e.status === 'DRAFT' && (
@@ -376,7 +397,7 @@ export default function ExpensesPage() {
                       {isManager && e.status === 'SUBMITTED' && (
                         <>
                           <button onClick={() => approveMutation.mutate(e.id)} className="text-xs text-green-600 hover:underline">Approve</button>
-                          <button onClick={() => rejectMutation.mutate(e.id)} className="text-xs text-red-600 hover:underline">Reject</button>
+                          <button onClick={() => { setRejectTarget(e.id); setRejectReason(''); }} className="text-xs text-red-600 hover:underline">Reject</button>
                         </>
                       )}
                       {hasRole(user?.role, ADMIN_ROLES) && e.status === 'APPROVED' && (
@@ -398,6 +419,37 @@ export default function ExpensesPage() {
           </table>
         )}
       </div>
+
+      {rejectTarget && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="reject-expense-title">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 space-y-4">
+            <h2 id="reject-expense-title" className="text-lg font-semibold text-gray-900">Reject Expense</h2>
+            <div>
+              <label className="label" htmlFor="reject-expense-reason">Reason *</label>
+              <textarea
+                id="reject-expense-reason"
+                value={rejectReason}
+                onChange={ev => setRejectReason(ev.target.value)}
+                className="input"
+                rows={3}
+                maxLength={1000}
+                placeholder="Explain why this expense is being rejected..."
+                autoFocus
+              />
+            </div>
+            <div className="flex justify-end gap-3">
+              <button onClick={() => { setRejectTarget(null); setRejectReason(''); }} className="btn-secondary">Cancel</button>
+              <button
+                onClick={() => rejectMutation.mutate({ id: rejectTarget, reason: rejectReason.trim() })}
+                disabled={!rejectReason.trim() || rejectMutation.isPending}
+                className="btn-danger"
+              >
+                {rejectMutation.isPending ? 'Rejecting...' : 'Reject Expense'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -442,11 +442,11 @@ export default function AdminPage() {
                           if (e.key === 'Escape') setEditingCategoryId(null);
                         }}
                       />
-                      <button onClick={() => updateCategoryMutation.mutate({ id: cat.id, name: editingCategoryName })} className="p-1 text-green-600 hover:text-green-700">
-                        <CheckIcon className="h-4 w-4" />
+                      <button onClick={() => updateCategoryMutation.mutate({ id: cat.id, name: editingCategoryName })} className="p-1 text-green-600 hover:text-green-700" aria-label="Save" title="Save">
+                        <CheckIcon className="h-4 w-4" aria-hidden="true" />
                       </button>
-                      <button onClick={() => setEditingCategoryId(null)} className="p-1 text-gray-400 hover:text-gray-600">
-                        <XMarkIcon className="h-4 w-4" />
+                      <button onClick={() => setEditingCategoryId(null)} className="p-1 text-gray-400 hover:text-gray-600" aria-label="Cancel" title="Cancel">
+                        <XMarkIcon className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </>
                   ) : (

@@ -67,7 +67,7 @@ function AddMemberModal({ clientId, existingMemberIds, onClose }: { clientId: st
       <div className="bg-white rounded-xl shadow-xl w-full max-w-md">
         <div className="flex items-center justify-between p-4 border-b">
           <h3 className="font-semibold text-gray-900">Add Member</h3>
-          <button onClick={onClose}><XMarkIcon className="h-5 w-5 text-gray-400" /></button>
+          <button onClick={onClose} aria-label="Close" title="Close"><XMarkIcon className="h-5 w-5 text-gray-400" aria-hidden="true" /></button>
         </div>
         <div className="p-4 space-y-3">
           <div>
@@ -120,7 +120,7 @@ function AddTeamModal({ clientId, onClose }: { clientId: string; onClose: () => 
       <div className="bg-white rounded-xl shadow-xl w-full max-w-md">
         <div className="flex items-center justify-between p-4 border-b">
           <h3 className="font-semibold text-gray-900">Assign Team to Client</h3>
-          <button onClick={onClose}><XMarkIcon className="h-5 w-5 text-gray-400" /></button>
+          <button onClick={onClose} aria-label="Close" title="Close"><XMarkIcon className="h-5 w-5 text-gray-400" aria-hidden="true" /></button>
         </div>
         <div className="p-4 space-y-3">
           <div>

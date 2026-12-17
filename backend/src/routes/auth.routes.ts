@@ -13,10 +13,16 @@ import { AppError } from '../middleware/error.middleware';
 
 const router = Router();
 
-// Applies to credential checks only; /me and /refresh run on normal page use
+// Applies to credential checks only; /me and /refresh run on normal page use.
+// Only failed attempts count, so people signing in normally (often from one
+// shared office IP) don't use up the allowance that stops password guessing.
 const credentialLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many attempts, please try again later.' },
 });
 
 const loginSchema = z.object({

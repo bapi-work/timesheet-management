@@ -78,7 +78,7 @@ function TeamFormModal({ team, onClose }: { team?: Team; onClose: () => void }) 
       <div className="bg-white rounded-xl shadow-xl w-full max-w-lg">
         <div className="flex items-center justify-between p-4 border-b">
           <h3 className="font-semibold text-gray-900">{isEdit ? 'Edit Team' : 'New Team'}</h3>
-          <button onClick={onClose}><XMarkIcon className="h-5 w-5 text-gray-400" /></button>
+          <button onClick={onClose} aria-label="Close" title="Close"><XMarkIcon className="h-5 w-5 text-gray-400" aria-hidden="true" /></button>
         </div>
         <div className="p-4 space-y-3">
           <div>
@@ -155,7 +155,7 @@ function AddTeamMemberModal({ teamId, existingMemberIds, onClose }: { teamId: st
       <div className="bg-white rounded-xl shadow-xl w-full max-w-md">
         <div className="flex items-center justify-between p-4 border-b">
           <h3 className="font-semibold text-gray-900">Add Team Member</h3>
-          <button onClick={onClose}><XMarkIcon className="h-5 w-5 text-gray-400" /></button>
+          <button onClick={onClose} aria-label="Close" title="Close"><XMarkIcon className="h-5 w-5 text-gray-400" aria-hidden="true" /></button>
         </div>
         <div className="p-4">
           <label className="label">Employee *</label>
@@ -231,16 +231,15 @@ function TeamCard({ team, canManage, canDelete }: { team: Team; canManage: boole
             {expanded ? 'Hide' : 'Members'}
           </button>
           {canManage && (
-            <button onClick={() => setEditTeam(true)} className="p-1.5 rounded text-gray-400 hover:bg-gray-100 hover:text-primary-600">
-              <PencilIcon className="h-4 w-4" />
+            <button onClick={() => setEditTeam(true)} className="p-1.5 rounded text-gray-400 hover:bg-gray-100 hover:text-primary-600" aria-label="Edit team" title="Edit team">
+              <PencilIcon className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
           {canDelete && (
             <button
               onClick={() => { if (confirm(`Delete team "${team.name}"?`)) deleteMutation.mutate(); }}
-              className="p-1.5 rounded text-gray-400 hover:bg-red-50 hover:text-red-600"
-            >
-              <TrashIcon className="h-4 w-4" />
+              className="p-1.5 rounded text-gray-400 hover:bg-red-50 hover:text-red-600" aria-label="Delete team" title="Delete team">
+              <TrashIcon className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -270,8 +269,8 @@ function TeamCard({ team, canManage, canDelete }: { team: Team; canManage: boole
                     {m.user.designation && <p className="text-xs text-gray-400">{m.user.designation}</p>}
                   </div>
                   {canManage && (
-                    <button onClick={() => removeMember.mutate(m.userId)} className="p-1 text-gray-300 hover:text-red-500">
-                      <XMarkIcon className="h-4 w-4" />
+                    <button onClick={() => removeMember.mutate(m.userId)} className="p-1 text-gray-300 hover:text-red-500" aria-label="Remove member" title="Remove member">
+                      <XMarkIcon className="h-4 w-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>

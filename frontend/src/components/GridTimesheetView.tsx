@@ -273,16 +273,15 @@ export default function GridTimesheetView({ mode, projects, periodStart, periodE
       {/* Month navigation (monthly mode only) */}
       {mode === 'monthly' && (
         <div className="flex items-center gap-3">
-          <button onClick={() => setMonthDate(d => startOfMonth(addMonths(d, -1)))} className="p-1.5 rounded hover:bg-gray-100 text-gray-500">
-            <ChevronLeftIcon className="h-4 w-4" />
+          <button onClick={() => setMonthDate(d => startOfMonth(addMonths(d, -1)))} className="p-1.5 rounded hover:bg-gray-100 text-gray-500" aria-label="Previous month" title="Previous month">
+            <ChevronLeftIcon className="h-4 w-4" aria-hidden="true" />
           </button>
           <span className="font-semibold text-gray-800 text-sm">{format(monthDate, 'MMMM yyyy')}</span>
           <button
             onClick={() => setMonthDate(d => startOfMonth(addMonths(d, 1)))}
             disabled={format(addMonths(monthDate, 1), 'yyyy-MM') > format(new Date(), 'yyyy-MM')}
-            className="p-1.5 rounded hover:bg-gray-100 text-gray-500 disabled:opacity-30"
-          >
-            <ChevronRightIcon className="h-4 w-4" />
+            className="p-1.5 rounded hover:bg-gray-100 text-gray-500 disabled:opacity-30" aria-label="Next month" title="Next month">
+            <ChevronRightIcon className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}

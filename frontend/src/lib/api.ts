@@ -5,18 +5,43 @@ const api = axios.create({
   withCredentials: true,
 });
 
-let refreshing = false;
-let refreshSubscribers: { resolve: (token: string) => void; reject: (err: unknown) => void }[] = [];
-
 // The access token lives in memory only, out of reach of any script reading browser storage.
-// After a reload the first request gets a 401 and a new token comes from the httpOnly refresh cookie.
+// After a reload a new one comes from the httpOnly refresh cookie before the first request goes out.
 let accessToken: string | null = null;
 
 export function setAccessToken(token: string | null): void {
   accessToken = token;
 }
 
-api.interceptors.request.use((config) => {
+const isSessionEndpoint = (url?: string) => /\/auth\/(login|refresh|logout)$/.test(url || '');
+
+function hasStoredSession(): boolean {
+  try {
+    return JSON.parse(localStorage.getItem('auth-storage') || '{}')?.state?.isAuthenticated === true;
+  } catch {
+    return false;
+  }
+}
+
+// One refresh at a time: every request waiting for a token shares it
+let refreshPromise: Promise<string> | null = null;
+function refreshAccessToken(): Promise<string> {
+  if (!refreshPromise) {
+    refreshPromise = api.post('/auth/refresh', undefined, { _retry: true } as never)
+      .then(({ data }) => {
+        setAccessToken(data.accessToken);
+        return data.accessToken as string;
+      })
+      .finally(() => { refreshPromise = null; });
+  }
+  return refreshPromise;
+}
+
+api.interceptors.request.use(async (config) => {
+  if (!accessToken && !isSessionEndpoint(config.url) && hasStoredSession()) {
+    // Failure falls through: the request gets a 401 and the response handler signs the user out
+    await refreshAccessToken().catch(() => undefined);
+  }
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
   // Lets the server agree with this screen about which day is today
   config.headers['X-Timezone'] = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -37,37 +62,16 @@ api.interceptors.response.use(
     }
 
     // A failed sign-in is a wrong password, not an expired session
-    const isSessionEndpoint = /\/auth\/(login|refresh|logout)$/.test(orig.url || '');
-    if (error.response?.status === 401 && !orig._retry && !isSessionEndpoint) {
-      if (refreshing) {
-        return new Promise((resolve, reject) => {
-          refreshSubscribers.push({
-            resolve: (token) => {
-              orig.headers.Authorization = `Bearer ${token}`;
-              resolve(api(orig));
-            },
-            reject,
-          });
-        });
-      }
+    if (error.response?.status === 401 && !orig._retry && !isSessionEndpoint(orig.url)) {
       orig._retry = true;
-      refreshing = true;
       try {
-        const { data } = await api.post('/auth/refresh', undefined, { _retry: true } as never);
-        const token = data.accessToken;
-        setAccessToken(token);
-        refreshSubscribers.forEach(s => s.resolve(token));
-        refreshSubscribers = [];
+        const token = await refreshAccessToken();
         orig.headers.Authorization = `Bearer ${token}`;
         return api(orig);
-      } catch (refreshError) {
-        refreshSubscribers.forEach(s => s.reject(refreshError));
-        refreshSubscribers = [];
+      } catch {
         setAccessToken(null);
         localStorage.removeItem('auth-storage');
-        window.location.href = '/login';
-      } finally {
-        refreshing = false;
+        if (window.location.pathname !== '/login') window.location.href = '/login';
       }
     }
     return Promise.reject(error);

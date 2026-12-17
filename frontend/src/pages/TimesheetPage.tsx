@@ -302,8 +302,8 @@ export default function TimesheetPage() {
           <h1 className="text-2xl font-bold text-gray-900">My Timesheet</h1>
           {isCurrent ? (
             <div className="flex items-center gap-2 mt-1">
-              <button onClick={() => goTo(shiftDay(firstDay, -1))} className="p-1 rounded hover:bg-gray-100 text-gray-500">
-                <ChevronLeftIcon className="h-4 w-4" />
+              <button onClick={() => goTo(shiftDay(firstDay, -1))} className="p-1 rounded hover:bg-gray-100 text-gray-500" aria-label="Previous week" title="Previous week">
+                <ChevronLeftIcon className="h-4 w-4" aria-hidden="true" />
               </button>
               <span className="text-gray-500 text-sm">
                 {formatPeriod(timesheet.periodStart, timesheet.periodEnd)}
@@ -476,6 +476,7 @@ export default function TimesheetPage() {
             return (
               <div
                 key={day.toISOString()}
+                data-date={dateKey}
                 className={clsx(
                   'px-6 py-4',
                   isWknd && 'bg-gray-50',

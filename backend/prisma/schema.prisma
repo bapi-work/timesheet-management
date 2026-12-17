@@ -760,6 +760,7 @@ model Expense {
   approvedAt     DateTime?
   reimbursedAt   DateTime?
   notes          String?
+  rejectionReason String?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 

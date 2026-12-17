@@ -128,8 +128,8 @@ export default function EmployeeFormModal({ onClose, employee }: EmployeeFormMod
       <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl">
         <div className="flex items-center justify-between px-6 py-4 border-b">
           <h3 className="text-lg font-bold text-gray-900">{isEdit ? 'Edit Employee' : 'Add Employee'}</h3>
-          <button type="button" onClick={close} className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100">
-            <XMarkIcon className="h-5 w-5" />
+          <button type="button" onClick={close} className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100" aria-label="Close" title="Close">
+            <XMarkIcon className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 

@@ -448,6 +448,25 @@ describe('expenses', () => {
     const bad = await as(emp).post('/api/expenses').send({ ...expense, receiptUrl: 'javascript:alert(document.domain)' });
     expect(bad.status).toBe(400);
   });
+
+  it('needs a reason to reject, and editing a rejected expense makes it a draft again', async () => {
+    const org = await createOrg();
+    const manager = await createUser(org.id, 'DEPARTMENT_MANAGER');
+    const emp = await createUser(org.id, 'EMPLOYEE', { managerId: manager.id });
+    const e = await submitted(emp.id, org.id);
+
+    expect((await as(manager).post(`/api/expenses/${e.id}/reject`).send({})).status).toBe(400);
+    expect((await as(manager).post(`/api/expenses/${e.id}/reject`).send({ reason: '   ' })).status).toBe(400);
+    const rejected = await as(manager).post(`/api/expenses/${e.id}/reject`).send({ reason: 'Missing receipt' });
+    expect(rejected.status).toBe(200);
+    expect(rejected.body.rejectionReason).toBe('Missing receipt');
+
+    const edited = await as(emp).put(`/api/expenses/${e.id}`).send({ notes: 'Receipt attached' });
+    expect(edited.status).toBe(200);
+    expect(edited.body.status).toBe('DRAFT');
+    expect(edited.body.rejectionReason).toBeNull();
+    expect((await as(emp).post(`/api/expenses/${e.id}/submit`)).status).toBe(200);
+  });
 });
 
 describe('uploaded files', () => {

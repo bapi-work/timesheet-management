@@ -32,6 +32,7 @@ import backupRoutes from './routes/backup.routes';
 import teamRoutes from './routes/team.routes';
 import fileRoutes from './routes/file.routes';
 import prisma from './utils/prisma';
+import { verifyAccessToken } from './utils/jwt';
 import { register, httpMetricsMiddleware, startDbPoolMetricsPolling } from './utils/metrics';
 
 const app = express();
@@ -53,10 +54,27 @@ app.use(morgan('combined'));
 app.use(requestLogger);
 app.use(httpMetricsMiddleware);
 
+// Signed-in users each get their own budget; anonymous requests share one per IP.
+// Keying only by IP locked out every user behind the same office NAT address.
+function rateLimitKey(req: express.Request): string {
+  const header = req.headers.authorization;
+  if (header?.startsWith('Bearer ')) {
+    try {
+      return `user:${verifyAccessToken(header.slice(7)).userId}`;
+    } catch {
+      // Invalid or expired token: fall back to the IP budget
+    }
+  }
+  return `ip:${req.ip}`;
+}
+
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 500,
-  message: 'Too many requests, please try again later.',
+  keyGenerator: rateLimitKey,
+  max: (req) => (rateLimitKey(req).startsWith('user:') ? 1000 : 300),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many requests, please try again later.' },
 });
 app.use('/api/', limiter);
 app.use('/api/', sanitizeQuery);
