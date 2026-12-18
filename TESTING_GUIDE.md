@@ -16,6 +16,25 @@ npm install
 npm test
 ```
 
+### End-to-End Tests (Playwright)
+
+The `e2e/` folder holds a Playwright suite (43 tests) that drives the real UI through every module: login, organisation setup, timesheets and approvals, leave, expenses and invoices, reports and admin, and access for each role. It records a video of each test.
+
+Run it against a **disposable** environment seeded with the demo data: it creates users, projects and records, and changes the demo employee's password. Never run it against production.
+
+```bash
+# Backend on :4000 and frontend on :3000, database seeded (cd backend && npm run db:seed)
+# Set REQUIRE_ADMIN_MFA=false on the backend; the suite doesn't handle MFA prompts
+cd e2e
+npm install
+npx playwright install chromium
+npm test                                   # one video per test in test-results/
+FULL_VIDEO=1 SLOWMO=300 npx playwright test  # one continuous walkthrough video
+npx playwright show-report report          # HTML report
+```
+
+Set `E2E_BASE_URL` (default `http://localhost:3000`) and `E2E_API_URL` (default `http://localhost:4000/api`) to test another environment. To test the production build locally, run `npm run build && npx vite preview --port 3000` in `frontend`.
+
 ### API Endpoint Testing
 
 Use Postman, Insomnia, or curl to test all API endpoints:

@@ -231,7 +231,7 @@ The Timesheet Management System has been comprehensively configured for producti
 - JWT authentication with refresh tokens
 - TOTP-based MFA support
 - Role-based access control (8 roles)
-- Rate limiting (500 req/15min general, 20 for auth)
+- Rate limiting (1000 req/15 min per signed-in user, 300 per IP without a token, 20 failed login attempts)
 - CORS protection
 - CSRF protection
 - SQL injection prevention

@@ -15,7 +15,7 @@
 - [ ] Google OAuth configured (if applicable)
 
 ### API Security
-- [ ] Rate limiting enabled (500 requests/15min general, 20 for auth)
+- [ ] Rate limiting enabled (1000 requests/15 min per signed-in user, 300 per IP without a token, 20 failed login attempts per IP)
 - [ ] CORS properly configured for production domain
 - [ ] CSRF protection implemented
 - [ ] SQL injection prevention verified (using Prisma ORM)

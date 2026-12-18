@@ -428,17 +428,17 @@ ENABLE_MOBILE_APP=false
 
 ### Rate Limiting
 
-Adjust based on environment:
+The limits are set in code (`backend/src/app.ts` and `backend/src/routes/auth.routes.ts`). There are no rate-limit environment variables, so `RATE_LIMIT_*` settings have no effect:
 
-```env
-# Development: Higher limits
-RATE_LIMIT_WINDOW_MS=900000
-RATE_LIMIT_MAX_REQUESTS=1000
+| Scope | Limit per 15 minutes | Counted per |
+|---|---|---|
+| `/api` requests carrying a valid access token | 1000 | user |
+| Other `/api` requests (no or invalid token) | 300 | client IP |
+| Login, change password, MFA setup/verify | 20 failed attempts | client IP |
 
-# Production: Stricter limits
-RATE_LIMIT_WINDOW_MS=900000
-RATE_LIMIT_MAX_REQUESTS=500
-```
+Successful logins don't count towards the credential limit. When a limit is hit the API returns HTTP 429 with a JSON `message` and standard `RateLimit-*` headers.
+
+The IP-based limits depend on `app.set('trust proxy', 1)` in `app.ts`, which trusts exactly one reverse proxy (Nginx, Traefik or a load balancer). If more proxy hops sit in front of the backend, raise that number; otherwise all users share the proxy's IP and its limit.
 
 ### Logging Levels
 

@@ -309,7 +309,7 @@ PayrollRoute        → PAYROLL_ROLES
 
 ### Security Features
 
-- Rate limiting: 20 req/15 min (auth), 500 req/15 min (general)
+- Rate limiting per 15 min: 1000 requests per signed-in user, 300 per IP without a token, 20 failed credential attempts per IP
 - Helmet.js HTTP security headers
 - Request sanitisation: password/token fields redacted from audit logs
 - 20 MB max upload body size

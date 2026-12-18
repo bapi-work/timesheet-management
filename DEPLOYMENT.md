@@ -26,7 +26,8 @@ This guide covers deploying the Timesheet Management System to production on var
 - [ ] Database migrations tested (`npm run db:migrate`)
 - [ ] Email/SMTP credentials verified
 - [ ] SSL/TLS certificates obtained
-- [ ] Rate limiting configured appropriately
+- [ ] Rate limiting configured appropriately (see [Rate Limiting](#rate-limiting))
+- [ ] End-to-end suite passes against staging (see [TESTING_GUIDE.md](./TESTING_GUIDE.md#end-to-end-tests-playwright))
 - [ ] Backup strategy documented
 - [ ] Monitoring and alerting configured
 - [ ] Load testing completed
@@ -807,13 +808,17 @@ certbot certonly --manual \
 
 ### Rate Limiting
 
-Current configuration (from app.ts):
-```
-- General API: 500 requests per 15 minutes
-- Auth endpoints: 20 requests per 15 minutes
-```
+Limits are set in code (`backend/src/app.ts` and `backend/src/routes/auth.routes.ts`), not by environment variables:
 
-Adjust based on usage patterns in production.
+| Scope | Limit per 15 minutes | Counted per |
+|---|---|---|
+| `/api` requests carrying a valid access token | 1000 | user |
+| Other `/api` requests (no or invalid token) | 300 | client IP |
+| Login, change password, MFA setup/verify | 20 failed attempts | client IP |
+
+Successful logins don't count towards the credential limit. When a limit is hit the API returns HTTP 429 with a JSON `message` and standard `RateLimit-*` headers.
+
+The IP-based limits depend on `app.set('trust proxy', 1)` in `app.ts`, which trusts exactly one reverse proxy (Nginx, Traefik or a load balancer). If more proxy hops sit in front of the backend, raise that number; otherwise all users share the proxy's IP and its limit.
 
 ### Authentication & Authorization
 
@@ -1010,6 +1015,16 @@ curl https://your-domain.com/api/health
 
 If only backend changed: `docker compose up -d --build backend`
 If only frontend changed: `docker compose up -d --build frontend`
+
+### Version notes
+
+**1.0.63**
+
+- **Database:** migration `10_expense_rejection_reason` adds a nullable `rejectionReason` column to `Expense`. It's additive and safe on a live database; the backend container applies it on start (`prisma migrate deploy`).
+- **Expenses:** rejecting an expense now requires a reason (the API returns 400 without one). When the owner edits a rejected expense it goes back to Draft so it can be resubmitted.
+- **Rate limits:** now counted per user for signed-in requests, and successful logins no longer count. See [Rate Limiting](#rate-limiting).
+- **Frontend:** pages load on demand, so a deploy changes the hashed chunk files under `/assets`. A browser left open on the old version may fail to load a page it hasn't opened yet; reloading fixes it. Serve `index.html` with `Cache-Control: no-cache` so browsers pick up new versions.
+- **Demo seed** (`npm run db:seed`, development only) now gives the demo employee project memberships and tasks.
 
 ### AWS ECS (Fargate)
 
